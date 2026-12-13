@@ -6,9 +6,9 @@ Guia para LLMs e agentes que forem modificar este projeto. O objetivo e manter n
 
 Este projeto e um operador Kubernetes em Java 17. Ele usa CRDs para declarar experimentos de resiliencia e controllers/executors para gerar e executar cenarios em um cluster.
 
-Consulte [docs/README.md](docs/README.md) para a documentacao por funcao, [docs/architecture.md](docs/architecture.md) para o fluxo e [docs/domain-model.md](docs/domain-model.md) para os termos do dominio. [docs/development-with-llm.md](docs/development-with-llm.md) indica contexto por tarefa e skills disponiveis em `.agents/skills/`.
+Consulte [docs/README.md](docs/README.md) para a documentacao por funcao, [docs/architecture.md](docs/architecture.md) para o fluxo e [docs/domain-model.md](docs/domain-model.md) para os termos do dominio. [docs/development-with-llm.md](docs/development-with-llm.md) indica contexto por tarefa; skills em `.agents/skills/`, quando instaladas localmente, sao opcionais e nao acompanham o repositorio.
 
-O vocabulario canonico fica em `docs/domain-model.md`; decisoes ficam em `adr/`. As skills do Matt instaladas neste repositorio foram ajustadas para esses caminhos; nao crie um segundo glossario ou diretorio de ADRs. Antes de mudar a execucao, leia as limitacoes de namespace e reutilizacao de fila em `docs/architecture.md`.
+O vocabulario canonico fica em `docs/domain-model.md`; decisoes ficam em `adr/`. Skills locais podem ter adaptacoes para esses caminhos; nao crie um segundo glossario ou diretorio de ADRs. Antes de mudar a execucao, leia as limitacoes de namespace e reutilizacao de fila em `docs/architecture.md`.
 
 Para preparar ou reproduzir experimentos, leia [docs/running-experiments.md](docs/running-experiments.md). Nao presuma que o commit do checkout corresponde a imagem do operador implantada. Quando a tarefa envolver o ambiente particular do responsavel, consulte o roteiro local em `.local-docs/remote-experiments.md` e os parametros de `.local-docs/remote-environment.md`, se disponiveis; esses arquivos nao acompanham o clone publico.
 

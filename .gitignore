@@ -92,3 +92,6 @@ dependency-reduced-pom.xml
 
 # OS noise
 Thumbs.db
+
+# Agentes e skills mantidos apenas no checkout local
+.agents/
