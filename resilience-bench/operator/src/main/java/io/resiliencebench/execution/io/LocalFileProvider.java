@@ -7,6 +7,8 @@ import org.springframework.stereotype.Component;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Optional;
 
 import static java.util.Optional.empty;
@@ -19,8 +21,15 @@ public class LocalFileProvider implements FileProvider {
 
   @Override
   public void writeToFile(String resultFile, String content) {
-    try (var outputStream = new FileOutputStream(resultFile)) {
-      outputStream.write(content.getBytes());
+    try {
+      var path = Path.of(resultFile);
+      var parent = path.getParent();
+      if (parent != null) {
+        Files.createDirectories(parent);
+      }
+      try (var outputStream = new FileOutputStream(path.toFile())) {
+        outputStream.write(content.getBytes());
+      }
     } catch (IOException e) {
       logger.warn("Error writing file {}. {}", resultFile, e.getMessage());
     }
