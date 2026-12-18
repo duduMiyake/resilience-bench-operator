@@ -31,9 +31,15 @@ public class K6JobFactory {
     var fault = scenario.getSpec().getFault();
     var temporal = fault != null && fault.hasWindows();
     var container = createK6Container(scenario.getSpec().getWorkload(), workload, executionQueueItem);
+    var k6Command = temporal
+            ? List.of("k6", "run", "--paused", "--address", "127.0.0.1:6565", "/scripts/k6.js")
+            : List.of("k6", "run", "/scripts/k6.js");
     if (temporal) {
       // The operator opens a pod-local port-forward after the scheduler is ready.
-      container.setCommand(List.of("k6", "run", "--paused", "--address", "127.0.0.1:6565", "/scripts/k6.js"));
+      container.setCommand(k6Command);
+    }
+    if (!isCloudStorageEnabled()) {
+      container.setCommand(localStorageCommand(k6Command));
     }
     return new JobBuilder()
             .withMetadata(meta)
@@ -101,6 +107,16 @@ public class K6JobFactory {
   private boolean isCloudStorageEnabled() {
     var storageType = System.getenv("STORAGE_TYPE");
     return storageType != null && "CLOUD".equalsIgnoreCase(storageType);
+  }
+
+  static List<String> localStorageCommand(List<String> k6Command) {
+    var command = new ArrayList<>(List.of(
+            "/bin/sh",
+            "-c",
+            "mkdir -p \"$(dirname \"$OUTPUT_PATH\")\" && exec \"$@\"",
+            "prepare-output-directory"));
+    command.addAll(k6Command);
+    return command;
   }
 
   private void addEnvIfPresent(List<EnvVar> envs, String name, String value) {
