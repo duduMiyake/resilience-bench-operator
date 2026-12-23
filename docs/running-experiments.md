@@ -50,7 +50,7 @@ nano samples/overlays/hipstershop/benchmark.yaml
 
 Use `AWS_S3_PREFIX` como raiz de uma campanha, por exemplo `hipstershop/campaign-01`. Mantenha essa raiz entre exhaustive, randomSampling e knnAdaptive quando quiser reutilizar medicoes compativeis. O operador ja separa as pastas de resultados por estrategia; nao e necessario alterar essa variavel a cada troca de estrategia.
 
-Em `Benchmark.spec.strategy`, altere os campos correspondentes sem apagar `objective`. Preserve o mesmo objetivo estruturado, pesos e normalizacao nas rodadas comparadas.
+Em `Benchmark.spec.strategy`, ajuste os campos para a estrategia da rodada. Se a campanha define um `objective` estruturado, preserve as mesmas metricas, pesos e normalizacao nas rodadas comparadas.
 
 | Estrategia | Campos para configurar | Significado |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ Em `Benchmark.spec.strategy`, altere os campos correspondentes sem apagar `objec
 | `randomSampling` | `type: randomSampling`, `seed: 42`, `maxConfigurations: 20`; remova `initialSamples`, `neighbors`, `explorationWeight` e, para este exemplo, `sampleRate` | Seleciona ate 20 configuracoes, com amostra reprodutivel. |
 | `knnAdaptive` | `type: knnAdaptive`, `seed: 42`, `initialSamples: 5`, `maxConfigurations: 20`, `neighbors: 3`, `explorationWeight: 0.1` | Comeca com 5 configuracoes e seleciona outras ate o orcamento de 20. |
 
-O sample atual tem 1369 configuracoes, uma carga e uma taxa de falha. Aumentar cargas/taxas aumenta a quantidade de cenarios por configuracao. Consulte [heuristicas de selecao](heuristicas-de-selecao.md).
+O overlay Hipster Shop declara 5.625 configuracoes nominais (`25 × 25 × 9`), uma carga de 300 usuarios virtuais com 3.000 iteracoes e um contexto de falha. Esse contexto combina Checkout, Payment e Shipping a 100% via `serviceFaults`, com 5 s saudaveis e 10 s de injecao repetidos. Acrescentar uma carga ou um contexto de falha aumenta a quantidade de cenarios por configuracao. Acrescentar outro alvo ao mesmo `serviceFaults` altera apenas o perfil desse contexto. Consulte [heuristicas de selecao](heuristicas-de-selecao.md) e [injecao de falhas](fault-windows.md).
 
 Para manter os caminhos estruturados de resultados, configure o cache explicitamente:
 

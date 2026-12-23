@@ -24,8 +24,8 @@ Random Sampling e KNN Adaptive ja existem e sao concorrentes na comparacao; exha
 | ID | Melhoria | Estado | Revisado em | Evidencia atual |
 | --- | --- | --- | --- | --- |
 | MEL-001 | [Avaliador offline e protocolo de comparacao](evaluation.md#mel-001-avaliador-offline) | proposta | 2026-10-20 | Separado dos concorrentes; sem implementacao ou campanha de validacao. |
-| MEL-009 | [Percentual de falha por servico](#mel-009-percentual-de-falha-por-servico) | concluida | 2026-12-22 | 182 testes Java passaram. No Kind, trafego confirmou modo continuo, janelas fixas por alvo e formato global. |
-| MEL-010 | [Falhas com valores sorteados](#mel-010-falhas-com-valores-sorteados) | concluida | 2026-12-22 | No Kind, seed 42 reproduziu 12 transicoes planejadas no intervalo comparado, com tempos dentro dos limites. |
+| MEL-009 | [Percentual de falha por servico](#mel-009-percentual-de-falha-por-servico) | concluida | 2026-12-22 | `db8cb16` e 182 testes Java. No Kind, trafego confirmou modo continuo, janelas fixas por alvo e formato global. |
+| MEL-010 | [Falhas com valores sorteados](#mel-010-falhas-com-valores-sorteados) | concluida | 2026-12-22 | `db8cb16`. No Kind, seed 42 reproduziu 12 transicoes planejadas no intervalo comparado, com tempos dentro dos limites. |
 
 ### Propostas anteriores adiadas
 
@@ -50,6 +50,8 @@ O Benchmark ja seleciona os servicos que recebem injecao, mas cada cenario usa a
 **2026-12-22 — Formato aprovado.** `fault.serviceFaults` mapeia cada servico a sua taxa e, no modo temporal, a suas janelas e repeticao. O Benchmark aceita o formato global existente ou `serviceFaults`. Declarar ambos gera erro. O Benchmark do Hipster Shop permanece como esta. O aceite inclui observar no Kind local taxas e janelas distintas em dois alvos, verificar o modo continuo e confirmar a compatibilidade do formato atual.
 
 **2026-12-22 — Verificacao.** Os CRDs de Benchmark e Scenario armazenam os perfis. No Kind local, a admissao rejeitou a declaracao mista inclusive com uma lista global vazia. O Envoy registrou 19,2% e 79,2% de respostas HTTP 503 durante as janelas fixas de 20% e 80%, e 0% fora delas. As taxas observadas no modo continuo foram 0% e 100%, com restauracao do ambiente. Na declaracao global, ambos os alvos tiveram 100% durante a janela e 0% fora dela. A verificacao aguardou os Jobs e os resultados gravados porque a fila chegou a indicar `finished` antes da gravacao.
+
+**2026-12-22 — Migracao do overlay.** O Benchmark Hipster Shop passou a usar `serviceFaults` com 100% para Checkout, Payment e Shipping. As janelas fixas mantiveram 5 s saudaveis e 10 s de injecao em repeticao. O manifesto passou na admissao em dry-run no Kind local. A campanha Hipster Shop ainda depende de uma execucao com as imagens da aplicacao alvo.
 
 ## MEL-010: Falhas com valores sorteados
 

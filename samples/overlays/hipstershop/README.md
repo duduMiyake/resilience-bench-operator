@@ -19,8 +19,8 @@ Setting `STORAGE_TYPE` to local alone does not make this sample local: its scrip
 See the [experiment guide](../../../docs/running-experiments.md) for the pause/cleanup sequence, result collection and information needed to reproduce a study.
 
 After preparing storage and the three images described below, apply the CRDs
-and the overlay. For a pilot, render and reduce the Benchmark budget **before**
-applying it; the sample is not limited to the few checks listed below.
+and the overlay. For a pilot, change the strategy to `randomSampling` and set
+`maxConfigurations: 1` before applying the overlay.
 
 ```bash
 kubectl apply -f ./crd
@@ -38,17 +38,24 @@ To pin workloads to particular nodes, label those nodes and create a dedicated
 overlay that adds compatible `nodeSelector` or affinity rules. Do not add
 cluster-specific node names or labels back to this portable overlay.
 
-## Piloto com Shipping
+## Campanha exaustiva com Shipping
 
-Este overlay substitui a configuracao da campanha, sem outro modo de execucao.
-Os tres conectores variaveis fornecem 25 × 25 × 9 configuracoes nominais.
-Frontend → Shipping fica fixo, inicialmente sem uma politica explicita de retry;
-ajuste esse valor apenas antes da campanha. O objetivo segue
-`checkout_success_rate` e `iteration_duration_p(95)`; os contadores da jornada
-completa e `journey_success_rate` sao diagnosticos. Se houve jornadas, mas
-nenhuma chegou ao checkout, o score recebe taxa zero e `checkout_attempted: 0`
-distingue esse caso de falhas em checkouts realizados. Resultados antigos nao
-sao intercambiaveis com o novo perfil de carga e falha.
+O overlay seleciona as 5.625 configurações nominais (`25 × 25 × 9`) com
+`exhaustive`. Cada cenário usa 300 usuários virtuais e 3.000 iterações.
+`fault.serviceFaults` configura Checkout, Payment e Shipping individualmente a
+100% de falha gRPC `UNAVAILABLE`. Os três perfis compõem um único contexto
+experimental e repetem o mesmo ciclo sincronizado de 5 segundos saudáveis e 10
+segundos de injeção. As janelas desse Benchmark são fixas. Frontend → Shipping
+fica fixo, com as variáveis de retry vazias.
+
+O manifesto exige os CRDs de Benchmark e Scenario atualizados e uma imagem
+do operador com suporte a `serviceFaults`. A migração da taxa global muda a
+chave de cache do cenário. Consulte o [guia de injeção](../../../docs/fault-windows.md)
+para janelas independentes e sorteadas com seed.
+
+O k6 exporta `journey_success_rate` para comparar a proporção de jornadas
+concluídas. O desempate pelo p95 das jornadas concluídas exige uma métrica
+adicional no k6. O p95 exportado atualmente cobre todas as iterações.
 
 As tags abaixo sao locais, nao imagens publicadas. Para reproduzir a
 adaptacao, use o [patch versionado](online-boutique-destination-retry.patch)

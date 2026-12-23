@@ -143,26 +143,7 @@ metadata:
 spec:
   workload: k6-loadtest
   strategy:
-    type: knnAdaptive
-    initialSamples: 5
-    maxConfigurations: 20
-    neighbors: 3
-    explorationWeight: 0.1
-    objective:
-      metrics:
-        - name: checkout_success_rate
-          direction: maximize
-          weight: 0.5
-          normalization:
-            type: minMax
-            min: 0
-            max: 1
-        - name: iteration_duration_p(95)
-          direction: minimize
-          weight: 0.5
-          normalization:
-            type: reciprocal
-            scale: 22450
+    type: exhaustive
   resultCache:
     enabled: true
     mode: readWrite
@@ -172,17 +153,27 @@ spec:
     - name: retry-checkout
       fault:
         provider: envoy
-        percentages: [50]
         type: abort
         grpcStatus: 14
-        windows:
-          - start: 2000
-            duration: 5000
-        repeat: true
-        services:
-          - paymentservice
-          - checkoutservice
-          - shippingservice
+        serviceFaults:
+          paymentservice:
+            percentage: 100
+            windows:
+              - start: 5000
+                duration: 10000
+            repeat: true
+          checkoutservice:
+            percentage: 100
+            windows:
+              - start: 5000
+                duration: 10000
+            repeat: true
+          shippingservice:
+            percentage: 100
+            windows:
+              - start: 5000
+                duration: 10000
+            repeat: true
       connectors:
         - name: retry-frontend-checkout
           includeBaseline: true
