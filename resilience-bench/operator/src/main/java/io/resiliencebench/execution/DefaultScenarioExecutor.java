@@ -5,7 +5,7 @@ import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.Watcher;
 import io.fabric8.kubernetes.client.WatcherException;
 import io.resiliencebench.execution.fault.TemporalFaultService;
-import io.resiliencebench.execution.fault.TemporalFaultSession;
+import io.resiliencebench.execution.fault.FaultSession;
 import io.resiliencebench.execution.steps.EnvironmentPostStep;
 import io.resiliencebench.execution.steps.ResultFileStep;
 import io.resiliencebench.execution.steps.StepRegistry;
@@ -123,7 +123,7 @@ public class DefaultScenarioExecutor implements ScenarioExecutor {
     var scenarioName = scenario.getMetadata().getName();
     var jobs = kubernetesClient.batch().v1().jobs();
     Job created = null;
-    TemporalFaultSession fault = null;
+    FaultSession fault = null;
     boolean completed = false;
     try {
       executePreparationSteps(scenario, queue);

@@ -27,11 +27,11 @@ As estrategias implementadas hoje sao:
 
 ## Conceitos principais
 
-`Scenario` e a unidade concreta executada pelo operador. Ele combina workload/carga, taxa de falha e a configuracao aplicada aos connectors.
+`Scenario` e a unidade concreta executada pelo operador. Ele combina workload/carga, contexto de falha e a configuracao aplicada aos connectors. Uma lista global `percentages` gera um cenario por taxa. Um mapa `serviceFaults` contribui com um unico contexto de falha por template, mesmo com taxas ou janelas diferentes entre alvos. As repeticoes e os sorteios de janelas fazem parte da execucao desse cenario. Consulte o [guia de injecao](fault-windows.md).
 
 `ResilienceConfigurationKey` e a unidade de decisao das estrategias. Ela normaliza apenas os connectors e suas configuracoes de resiliencia, como envs de retry, Istio retry/timeout/circuit breaker ou a ausencia de configuracao no baseline.
 
-`HeuristicDecision` e o registro de uma escolha feita pela estrategia. Uma decisao seleciona uma configuracao; essa configuracao pode gerar varios scenarios quando existem multiplas cargas ou taxas de falha. A configuracao so e considerada avaliada quando todos esses scenarios esperados terminam ou sao recuperados do cache.
+`HeuristicDecision` e o registro de uma escolha feita pela estrategia. Uma decisao seleciona uma configuracao que pode gerar varios cenarios quando ha multiplas cargas ou contextos de falha. A configuracao so e considerada avaliada quando todos esses cenarios esperados terminam ou sao recuperados do cache.
 ## Exhaustive
 
 `exhaustive` executa todos os cenarios gerados pelo `ScenarioFactory`.

@@ -9,6 +9,7 @@ import io.resiliencebench.resources.scenario.*;
 import io.resiliencebench.resources.workload.Workload;
 
 import java.util.*;
+import java.nio.charset.StandardCharsets;
 
 import static io.resiliencebench.resources.ListExpansion.expandConfigTemplate;
 import static io.resiliencebench.support.Annotations.OWNED_BY;
@@ -136,12 +137,17 @@ public final class ScenarioFactory {
       var workloadName = workload.getMetadata().getName();
 
       var faultPercentages = List.<Integer>of();
+      ScenarioFault serviceFault = null;
 
       if (scenarioTemplate.getFault() != null) {
-        faultPercentages = scenarioTemplate.getFault().getPercentages();
-        if (faultPercentages == null || faultPercentages.isEmpty()
-                || faultPercentages.stream().anyMatch(java.util.Objects::isNull)) {
-          throw new IllegalArgumentException("Scenario fault requires a nonempty list of percentages");
+        if (scenarioTemplate.getFault().getServiceFaults() != null) {
+          serviceFault = scenarioTemplate.getFault().forServiceFaults();
+        } else {
+          faultPercentages = scenarioTemplate.getFault().getPercentages();
+          if (faultPercentages == null || faultPercentages.isEmpty()
+                  || faultPercentages.stream().anyMatch(java.util.Objects::isNull)) {
+            throw new IllegalArgumentException("Scenario fault requires a nonempty list of percentages");
+          }
         }
       }
 
@@ -151,8 +157,15 @@ public final class ScenarioFactory {
             var connectors = expandedConnectorsCombined.get(i);
             var scenarioNameBuilder = new StringBuilder();
             scenarioNameBuilder.append(scenarioTemplate.getName()).append("-").append(workloadUser).append("vu");
-            ScenarioFault scenarioFault = null;
-            if (scenarioTemplate.getFault() != null) {
+            ScenarioFault scenarioFault = serviceFault;
+            if (serviceFault != null) {
+              var identity = serviceFault.toJson();
+              identity.put("fault_service_faults", io.vertx.core.json.JsonObject.mapFrom(
+                      new TreeMap<>(serviceFault.getServiceFaults())));
+              var fingerprint = UUID.nameUUIDFromBytes(identity.encode().getBytes(StandardCharsets.UTF_8))
+                      .toString().replace("-", "");
+              scenarioNameBuilder.append("-sf-").append(fingerprint);
+            } else if (scenarioTemplate.getFault() != null) {
               scenarioFault = scenarioTemplate.getFault().forPercentage(faultPercentages.get(j));
               scenarioNameBuilder.append("-").append(faultPercentages.get(j)).append("f");
             }

@@ -19,6 +19,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -48,11 +49,14 @@ public class TemporalFaultService {
     this.resilientServices = resilientServices;
   }
 
-  public TemporalFaultSession prepare(Scenario scenario) {
+  public FaultSession prepare(Scenario scenario) {
     var fault = scenario.getSpec().getFault();
     fault.validateWindowProfile();
     if (!fault.hasWindows()) {
       throw new IllegalArgumentException("Temporal injection requires fault windows");
+    }
+    if (fault.getServiceFaults() != null) {
+      return prepareServiceFaults(scenario);
     }
     String namespace = scenario.getMetadata().getNamespace();
     var targets = new LinkedHashSet<URI>();
@@ -84,6 +88,59 @@ public class TemporalFaultService {
               apply(admins, runtimeValues(fault, percentage));
             },
             () -> apply(admins, clearedOverrides(fault, touchedParameters.get())));
+  }
+
+  private FaultSession prepareServiceFaults(Scenario scenario) {
+    var fault = scenario.getSpec().getFault();
+    var targets = new LinkedHashMap<String, URI>();
+    var addresses = new HashSet<URI>();
+    fault.getServiceFaults().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
+      URI address = resolveAdmin(scenario.getMetadata().getNamespace(), entry.getKey());
+      if (!addresses.add(address)) {
+        throw new IllegalArgumentException("Multiple fault profiles resolve to the same Envoy: " + entry.getKey());
+      }
+      targets.put(entry.getKey(), address);
+    });
+    var touched = new HashSet<String>();
+    Runnable release = () -> {
+      RuntimeException failure = null;
+      for (var entry : targets.entrySet()) {
+        try {
+          apply(List.of(entry.getValue()), runtimeValues(fault, 0));
+        } catch (RuntimeException error) {
+          if (failure == null) failure = error;
+          else failure.addSuppressed(error);
+        }
+        try {
+          apply(List.of(entry.getValue()), clearedOverrides(fault, touched.contains(entry.getKey())));
+        } catch (RuntimeException error) {
+          if (failure == null) failure = error;
+          else failure.addSuppressed(error);
+        }
+      }
+      if (failure != null) throw failure;
+    };
+    var session = new ServiceFaultSession(fault.getServiceFaults(), fault.getSeed(), (name, percentage) -> {
+      if (percentage > 0) touched.add(name);
+      apply(List.of(targets.get(name)), runtimeValues(fault, percentage));
+    }, release);
+    try {
+      for (URI target : targets.values()) {
+        apply(List.of(target), runtimeValues(fault, 0));
+        requireDisabledRuntime(readRuntime(target.resolve("/runtime")));
+      }
+    } catch (RuntimeException error) {
+      boolean interrupted = Thread.interrupted();
+      try {
+        release.run();
+      } catch (RuntimeException cleanup) {
+        error.addSuppressed(cleanup);
+      } finally {
+        if (interrupted) Thread.currentThread().interrupt();
+      }
+      throw error;
+    }
+    return session;
   }
 
   private URI resolveAdmin(String namespace, String name) {

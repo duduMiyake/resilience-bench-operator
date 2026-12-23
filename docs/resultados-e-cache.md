@@ -88,6 +88,8 @@ A chave e um SHA-256 da configuracao normalizada do `Scenario`, incluindo:
 - connectors;
 - parametros dos patterns/envs.
 
+Para `serviceFaults`, a chave inclui os perfis por alvo, com taxas, janelas em ordem, parametros compartilhados da falha e seed quando definida. A ordem dos nomes de servico no YAML pode mudar sem alterar a chave. A forma global e a forma por servico geram chaves distintas, mesmo quando as taxas e janelas configuradas sao equivalentes. Uma rodada migrada para `serviceFaults` coleta novos resultados para esses cenarios.
+
 ### Validade experimental e separacao de cache
 
 `ScenarioCacheKeyFactory` usa o nome do workload e a quantidade de usuarios, mas nao inclui o conteudo do script/ConfigMap, `Workload.spec.options`, imagem do k6, versao da aplicacao alvo ou configuracao de infraestrutura. O caminho do cache usa o nome do benchmark, sem namespace. O hash identifica os campos normalizados do cenario; nao comprova equivalencia entre ambientes experimentais.
@@ -111,6 +113,8 @@ O resultado salvo inclui metadados como:
 - campos de fault
 - `connectors`
 - metricas coletadas pelo teste
+
+Resultados da forma por servico registram `fault_service_faults` e, quando aplicada, `fault_seed`. No trace, o contexto de falha usa `fault.serviceFaults` e `fault.seed`. Em um cenario temporal, `faultTransitions` registra `plannedMs` e `acknowledgedMs` relativos ao inicio da linha do tempo do operador. Na forma por servico cada evento identifica `service`, `phase` e `percentage`. O registro de uma transicao confirma a atualizacao no Envoy. Use as metricas ou os logs da carga para medir as respostas das requisicoes.
 
 ## Trace da heuristica
 

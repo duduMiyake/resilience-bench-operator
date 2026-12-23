@@ -156,6 +156,8 @@ Show Search Path connects evaluated heuristic configurations in the order select
 
 A configuration can produce scenario results across multiple operational contexts, such as workload users multiplied by fault rate. If only one workload and one fault rate exist, the UI shows a compact label. If multiple values exist, dropdown filters are shown for Workload and Fault Rate.
 
+The Fault Rate filter reads the global percentage. Per-service profiles and fault transitions are available in the exported result JSON under `fault_service_faults`, `fault_seed`, and `faultTransitions`. Use those fields to distinguish runs with different service profiles or to reconstruct their timelines. See the [fault injection guide](fault-windows.md).
+
 Changing these filters affects Result Space and context-specific result views. It does not change Search Progress, decision order, or Best Score So Far, because those are configuration-level heuristic values.
 
 ## Search Progress

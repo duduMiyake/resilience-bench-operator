@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.IntConsumer;
 
 /** One run's fault clock. Only acknowledged transitions are counted. */
-public final class TemporalFaultSession {
+public final class TemporalFaultSession implements FaultSession {
 
   private static final Logger logger = LoggerFactory.getLogger(TemporalFaultSession.class);
 

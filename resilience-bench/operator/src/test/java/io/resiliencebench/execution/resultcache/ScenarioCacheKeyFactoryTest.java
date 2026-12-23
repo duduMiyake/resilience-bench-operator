@@ -1,6 +1,7 @@
 package io.resiliencebench.execution.resultcache;
 
 import io.fabric8.kubernetes.api.model.ObjectMeta;
+import io.fabric8.kubernetes.client.utils.Serialization;
 import io.resiliencebench.resources.benchmark.Benchmark;
 import io.resiliencebench.resources.benchmark.BenchmarkSpec;
 import io.resiliencebench.resources.benchmark.ResultCacheSpec;
@@ -66,6 +67,38 @@ class ScenarioCacheKeyFactoryTest {
             .put("workload_users", 50)
             .put("connectors", first.getSpec().toConnectorsInJson());
     assertEquals(keyFactory.hash(first), keyFactory.hashFromResult(resultWithoutHash));
+  }
+
+  @Test
+  void identifiesServiceFaultsByTheirProfilesAndSeed() {
+    var payment = "payment: {percentage: 20, randomWindow: {start: {min: 100, max: 200}, duration: {min: 250, max: 300}}}";
+    var shipping = "shipping: {percentage: 80, windows: [{start: 50, duration: 100}, {start: 200, duration: 300}]}";
+    var fault = serviceFault(42, payment, shipping);
+    var scenario = scenario("first", 50, 3, fault);
+    var hash = keyFactory.hash(scenario);
+
+    assertEquals(hash, keyFactory.hash(scenario("reordered", 50, 3, serviceFault(42, shipping, payment))));
+    assertNotEquals(hash, keyFactory.hash(scenario("different-seed", 50, 3, serviceFault(43, payment, shipping))));
+    assertNotEquals(hash, keyFactory.hash(scenario("different-rate", 50, 3,
+            serviceFault(42, payment, shipping.replace("80", "70")))));
+    assertNotEquals(hash, keyFactory.hash(scenario("different-window-order", 50, 3,
+            serviceFault(42, payment, "shipping: {percentage: 80, windows: [{start: 200, duration: 300}, {start: 50, duration: 100}]}"))));
+    assertEquals(hash, keyFactory.hashFromResult(fault.toJson()
+            .put("workload_name", "k6-loadtest")
+            .put("workload_users", 50)
+            .put("connectors", scenario.getSpec().toConnectorsInJson())));
+  }
+
+  private static ScenarioFault serviceFault(int seed, String first, String second) {
+    return Serialization.unmarshal("""
+            provider: envoy
+            type: abort
+            status: 503
+            seed: %d
+            serviceFaults:
+              %s
+              %s
+            """.formatted(seed, first, second), ScenarioFault.class);
   }
 
   private static Scenario scenario(String name, int users, int maxAttempts) {

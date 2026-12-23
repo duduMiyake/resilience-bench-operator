@@ -387,12 +387,7 @@ public class HeuristicTraceWriter {
                     .put("name", scenario.getSpec().getWorkload().getWorkloadName())
                     .put("users", scenario.getSpec().getWorkload().getUsers()));
     if (scenario.getSpec().getFault() != null) {
-      var fault = scenario.getSpec().getFault();
-      json.put("fault", new JsonObject()
-              .put("provider", fault.getProvider())
-              .put("percentage", fault.getPercentage())
-              .put("services", new JsonArray(fault.getServices()))
-              .mergeIn(fault.windowProfileJson()));
+      json.put("fault", ScenarioCacheKeyFactory.faultContext(scenario.getSpec().getFault()));
     }
     return json;
   }

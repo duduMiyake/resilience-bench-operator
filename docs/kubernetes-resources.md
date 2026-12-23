@@ -16,6 +16,8 @@ Use `mvn -B compile --file ./resilience-bench/operator/pom.xml` e inspecione os 
 
 Java define o modelo e as anotacoes usadas pelo gerador; `crd/` e o contrato instalado pelos comandos de exemplo. Divergencia entre ambos precisa ser resolvida, pois o cluster pode validar um schema diferente daquele esperado pelo operador.
 
+Instale os CRDs atualizados de `Benchmark` e `Scenario` e use uma imagem do operador que conheca `fault.serviceFaults` antes de aplicar um manifesto com esse campo. O `Benchmark` pode declarar a forma global ou a forma por servico. A admissao rejeita a combinacao das duas, mesmo quando uma lista global esta vazia. Consulte o [guia de injecao de falhas](fault-windows.md).
+
 ## Fluxo de mudanca em um recurso
 
 Ao adicionar ou alterar um campo:

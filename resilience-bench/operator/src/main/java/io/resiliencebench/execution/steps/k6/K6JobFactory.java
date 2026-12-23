@@ -9,10 +9,12 @@ import io.resiliencebench.resources.scenario.ScenarioWorkload;
 import io.resiliencebench.resources.workload.Workload;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static io.resiliencebench.support.Annotations.*;
 
@@ -22,6 +24,7 @@ public class K6JobFactory {
   static final long TEMPORAL_JOB_DEADLINE_SECONDS = 6 * 60 * 60;
 
   private static final String DEFAULT_AWS_CREDENTIALS_SECRET = "aws-credentials";
+  private static final int MAX_JOB_NAME_LENGTH = 63;
 
   public K6JobFactory() {
   }
@@ -62,8 +65,14 @@ public class K6JobFactory {
   }
 
   public ObjectMeta createMeta(Scenario scenario, Workload workload) {
+    var name = workload.getMetadata().getName() + "-" + scenario.getMetadata().getName();
+    var fault = scenario.getSpec().getFault();
+    if (fault != null && fault.getServiceFaults() != null && name.length() > MAX_JOB_NAME_LENGTH) {
+      var suffix = UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)).toString().replace("-", "");
+      name = name.substring(0, MAX_JOB_NAME_LENGTH - suffix.length() - 1) + "-" + suffix;
+    }
     return new ObjectMetaBuilder()
-            .withName(workload.getMetadata().getName() + "-" + scenario.getMetadata().getName())
+            .withName(name)
             .withNamespace(workload.getMetadata().getNamespace())
             .withLabels(Map.of("app", "k6"))
             .addToAnnotations(CREATED_BY, "resiliencebench-operator")

@@ -171,6 +171,9 @@ spec:
                     fault:
                       description: The fault to be applied to the services mentioned
                         in the scenario
+                      x-kubernetes-validations:
+                      - rule: '!has(self.serviceFaults) || !(has(self.percentages) || has(self.services) || has(self.windows) || has(self.repeat))'
+                        message: serviceFaults cannot be combined with global fault settings
                       properties:
                         type:
                           type: string
@@ -204,6 +207,65 @@ spec:
                                 type: integer
                                 format: int64
                                 minimum: 1
+                        serviceFaults:
+                          type: object
+                          minProperties: 1
+                          additionalProperties:
+                            type: object
+                            required: [percentage]
+                            properties:
+                              percentage:
+                                type: integer
+                                minimum: 0
+                                maximum: 100
+                              repeat:
+                                type: boolean
+                              windows:
+                                type: array
+                                minItems: 1
+                                items:
+                                  type: object
+                                  required: [start, duration]
+                                  properties:
+                                    start:
+                                      type: integer
+                                      format: int64
+                                      minimum: 0
+                                    duration:
+                                      type: integer
+                                      format: int64
+                                      minimum: 1
+                              randomWindow:
+                                type: object
+                                required: [start, duration]
+                                properties:
+                                  start:
+                                    type: object
+                                    required: [min, max]
+                                    properties:
+                                      min:
+                                        type: integer
+                                        format: int64
+                                        minimum: 0
+                                      max:
+                                        type: integer
+                                        format: int64
+                                        minimum: 0
+                                  duration:
+                                    type: object
+                                    required: [min, max]
+                                    properties:
+                                      min:
+                                        type: integer
+                                        format: int64
+                                        minimum: 1
+                                      max:
+                                        type: integer
+                                        format: int64
+                                        minimum: 1
+                        seed:
+                          type: integer
+                          format: int64
                         percentages:
                           items:
                             type: integer

@@ -21,14 +21,23 @@ public class EnvironmentPostStep extends AbstractEnvironmentStep {
 
   @Override
   protected boolean isApplicable(Scenario scenario) {
-    return !connectorEnvironmentServices(scenario).isEmpty();
+    return !restoreServices(scenario).isEmpty();
+  }
+
+  private static java.util.Set<String> restoreServices(Scenario scenario) {
+    var services = connectorEnvironmentServices(scenario);
+    var fault = scenario.getSpec().getFault();
+    if (fault != null && !fault.hasWindows() && fault.getServiceFaults() != null) {
+      services.addAll(fault.getServiceFaults().keySet());
+    }
+    return services;
   }
 
   @Override
   protected void internalExecute(Scenario scenario, ExecutionQueue queue) {
     var namespace = scenario.getMetadata().getNamespace();
     RuntimeException failure = null;
-    for (var name : connectorEnvironmentServices(scenario)) {
+    for (var name : restoreServices(scenario)) {
       try {
         var service = resilientServiceRepository.get(namespace, name);
         if (!snapshotOwner(scenario).equals(service.getMetadata().getAnnotations().get(ENV_SNAPSHOT))) {

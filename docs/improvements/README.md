@@ -24,6 +24,8 @@ Random Sampling e KNN Adaptive ja existem e sao concorrentes na comparacao; exha
 | ID | Melhoria | Estado | Revisado em | Evidencia atual |
 | --- | --- | --- | --- | --- |
 | MEL-001 | [Avaliador offline e protocolo de comparacao](evaluation.md#mel-001-avaliador-offline) | proposta | 2026-10-20 | Separado dos concorrentes; sem implementacao ou campanha de validacao. |
+| MEL-009 | [Percentual de falha por servico](#mel-009-percentual-de-falha-por-servico) | concluida | 2026-12-22 | 182 testes Java passaram. No Kind, trafego confirmou modo continuo, janelas fixas por alvo e formato global. |
+| MEL-010 | [Falhas com valores sorteados](#mel-010-falhas-com-valores-sorteados) | concluida | 2026-12-22 | No Kind, seed 42 reproduziu 12 transicoes planejadas no intervalo comparado, com tempos dentro dos limites. |
 
 ### Propostas anteriores adiadas
 
@@ -34,6 +36,30 @@ Preservadas por rastreabilidade, fora da prioridade inicial apos o realinhamento
 | MEL-002 | [Selecao por diversidade: space-filling](heuristics.md#mel-002-selecao-por-diversidade) | adiada | 2026-10-20 | Possivel comparador da inicializacao do KNN, fora do catalogo inicial escolhido. |
 | MEL-003 | [Busca local com reinicios](heuristics.md#mel-003-busca-local-com-reinicios) | adiada | 2026-10-20 | Proposta generica anterior; priorizar discutir a variante definida de Pattern Search. IDs distintos preservam a diferenca. |
 | MEL-004 | [KNN com exploracao epsilon-greedy](heuristics.md#mel-004-knn-com-exploracao-epsilon-greedy) | adiada | 2026-10-20 | Retomar se o estudo incluir analise especifica do mecanismo de exploracao do KNN. |
+
+## MEL-009: Percentual de falha por servico
+
+O Benchmark ja seleciona os servicos que recebem injecao, mas cada cenario usa a mesma taxa para todos esses alvos. A proposta e permitir taxas distintas por servico no Benchmark, preservando a declaracao do Hipster Shop usada no estudo. As taxas continuam pertencendo ao contexto experimental definido pelo Benchmark.
+
+**2026-12-22 — Discussao inicial.** A confirmar a combinacao de taxas, os modos suportados e os parametros compartilhados entre alvos. Validacao proposta em Kubernetes local com Docker: observar trafego em pelo menos dois servicos sob taxas distintas e conferir a compatibilidade do formato atual.
+
+**2026-12-22 — Escopo em refinamento.** Um cenario pode aplicar taxas distintas simultaneamente. No modo temporal, cada alvo pode ter sua propria linha do tempo de falha e recuperacao. No modo continuo, cada alvo pode ter sua propria taxa. Permanecem em discussao o formato da declaracao, os parametros compartilhados e a possibilidade de misturar modos na mesma execucao.
+
+**2026-12-22 — Execucao acordada.** Cada cenario usa um unico modo de injecao e compartilha o tipo de falha e o codigo de erro. No modo temporal, os alvos partem do mesmo inicio da carga, com intervalos saudaveis, duracoes e repeticao definidos por alvo. Falta confirmar o formato da declaracao e sua relacao com o formato global.
+
+**2026-12-22 — Formato aprovado.** `fault.serviceFaults` mapeia cada servico a sua taxa e, no modo temporal, a suas janelas e repeticao. O Benchmark aceita o formato global existente ou `serviceFaults`. Declarar ambos gera erro. O Benchmark do Hipster Shop permanece como esta. O aceite inclui observar no Kind local taxas e janelas distintas em dois alvos, verificar o modo continuo e confirmar a compatibilidade do formato atual.
+
+**2026-12-22 — Verificacao.** Os CRDs de Benchmark e Scenario armazenam os perfis. No Kind local, a admissao rejeitou a declaracao mista inclusive com uma lista global vazia. O Envoy registrou 19,2% e 79,2% de respostas HTTP 503 durante as janelas fixas de 20% e 80%, e 0% fora delas. As taxas observadas no modo continuo foram 0% e 100%, com restauracao do ambiente. Na declaracao global, ambos os alvos tiveram 100% durante a janela e 0% fora dela. A verificacao aguardou os Jobs e os resultados gravados porque a fila chegou a indicar `finished` antes da gravacao.
+
+## MEL-010: Falhas com valores sorteados
+
+Janelas fixas por servico permitem deslocar as falhas entre alvos, mas mantem os mesmos tempos a cada repeticao. A proposta e permitir que valores do perfil sejam sorteados durante o experimento. Se os sorteios forem independentes, janelas podem coincidir por acaso. O Benchmark usado no estudo permanece com o perfil existente.
+
+**2026-12-22 — Discussao inicial.** Definir quais valores variam por ciclo, se a sobreposicao casual e permitida e como reproduzir os sorteios para comparar configuracoes. Validacao proposta: conferir a variacao no trafego e, se houver seed, reproduzir a linha do tempo planejada em uma nova execucao.
+
+**2026-12-22 — Escopo aprovado.** Sortear os tempos saudavel e com injecao por servico a cada ciclo. O percentual permanece fixo. A distribuicao e uniforme entre limites inteiros inclusivos e a seed reproduz a sequencia planejada de cada alvo. As janelas podem coincidir. Os criterios de aceite e a declaracao suportada estao no [guia de injecao de falhas](../fault-windows.md).
+
+**2026-12-22 — Verificacao.** Duas execucoes com seed 42 reproduziram as 12 transicoes planejadas antes de 12,5 s, incluindo suas taxas e alvos. Os tempos saudaveis e de injecao variaram por alvo dentro dos limites, com 0% de falhas observadas nos intervalos saudaveis medidos. Na primeira execucao da imagem final, as taxas observadas em janela foram 19,3% e 77,7%, ante 20% e 80% configurados. O teste tambem executou cenarios que exigiram limitar o comprimento do nome do Job.
 
 ## Como discutir e executar uma melhoria
 

@@ -1,6 +1,7 @@
 package io.resiliencebench.execution.resultcache;
 
 import io.resiliencebench.resources.scenario.Scenario;
+import io.resiliencebench.resources.scenario.ScenarioFault;
 import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
 import org.springframework.stereotype.Component;
@@ -34,12 +35,7 @@ public class ScenarioCacheKeyFactory {
     json.put("workload_name", spec.getWorkload().getWorkloadName());
     json.put("workload_users", spec.getWorkload().getUsers());
     if (spec.getFault() != null) {
-      var fault = spec.getFault();
-      json.put("fault", new JsonObject()
-              .put("provider", fault.getProvider())
-              .put("percentage", fault.getPercentage())
-              .put("services", new JsonArray(fault.getServices()))
-              .mergeIn(fault.windowProfileJson()));
+      json.put("fault", faultContext(spec.getFault()));
     }
     json.put("connectors", sortedConnectors(spec.toConnectorsInJson()));
     return json;
@@ -52,7 +48,9 @@ public class ScenarioCacheKeyFactory {
     var normalized = new JsonObject();
     normalized.put("workload_name", result.getString("workload_name"));
     normalized.put("workload_users", result.getValue("workload_users"));
-    if (result.containsKey("fault_percentage") || result.containsKey("fault_provider") || result.containsKey("fault_services")) {
+    if (result.containsKey("fault_service_faults")) {
+      normalized.put("fault", serviceFaultContext(result));
+    } else if (result.containsKey("fault_percentage") || result.containsKey("fault_provider") || result.containsKey("fault_services")) {
       normalized.put("fault", new JsonObject()
               .put("provider", result.getValue("fault_provider"))
               .put("percentage", result.getValue("fault_percentage"))
@@ -61,6 +59,44 @@ public class ScenarioCacheKeyFactory {
     }
     normalized.put("connectors", sortedConnectors(result.getJsonArray("connectors", new JsonArray())));
     return sha256(normalized.encode());
+  }
+
+  static JsonObject faultContext(ScenarioFault fault) {
+    if (fault.getServiceFaults() != null) {
+      return serviceFaultContext(fault.toJson());
+    }
+    return new JsonObject()
+            .put("provider", fault.getProvider())
+            .put("percentage", fault.getPercentage())
+            .put("services", new JsonArray(fault.getServices()))
+            .mergeIn(fault.windowProfileJson());
+  }
+
+  private static JsonObject serviceFaultContext(JsonObject result) {
+    var json = new JsonObject()
+            .put("provider", result.getValue("fault_provider"))
+            .put("serviceFaults", sortFaultFields(result.getJsonObject("fault_service_faults")));
+    if (result.getValue("fault_seed") != null) {
+      json.put("seed", result.getValue("fault_seed"));
+    }
+    return json.mergeIn(sortFaultFields(result.getJsonObject("fault_profile", new JsonObject())));
+  }
+
+  private static JsonObject sortFaultFields(JsonObject object) {
+    var sorted = new JsonObject();
+    object.fieldNames().stream().sorted().forEach(key -> {
+      var value = object.getValue(key);
+      if (value instanceof JsonObject nested) {
+        value = sortFaultFields(nested);
+      } else if (value instanceof JsonArray array) {
+        // Window order is part of the schedule.
+        value = new JsonArray(array.stream()
+                .map(item -> item instanceof JsonObject window ? sortFaultFields(window) : item)
+                .toList());
+      }
+      sorted.put(key, value);
+    });
+    return sorted;
   }
 
   private static JsonArray sortedConnectors(JsonArray connectors) {
