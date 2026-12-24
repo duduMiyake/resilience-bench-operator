@@ -94,7 +94,7 @@ class DefaultScenarioExecutorTest {
     sequence.verify(fixture.session).finish();
     sequence.verify(fixture.environment).execute(fixture.scenario, fixture.queue);
     sequence.verify(fixture.results).storeResult(fixture.scenario, fixture.queue, metrics);
-    sequence.verify(fixture.update).execute(fixture.scenario, fixture.queue);
+    sequence.verify(fixture.update).finish(fixture.scenario, fixture.queue);
     sequence.verify(fixture.onCompletion).run();
   }
 
@@ -164,6 +164,7 @@ class DefaultScenarioExecutorTest {
       when(queue.getItem("temporal")).thenReturn(item);
       when(queue.getSpec().getItems()).thenReturn(List.of(item));
       when(queueRepository.get("benchmarking", "queue")).thenReturn(queue);
+      when(queueRepository.update(queue)).thenReturn(queue);
       when(registry.getPreparationSteps()).thenReturn(List.of());
       when(registry.getPostExecutionSteps()).thenReturn(List.of(update, results, environment));
       when(service.prepare(scenario)).thenReturn(session);

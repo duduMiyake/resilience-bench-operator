@@ -146,11 +146,7 @@ public class DefaultScenarioExecutor implements ScenarioExecutor {
           resultFileStep.storeResult(scenario, queue, resultMetrics);
         }
       }
-      for (var step : stepRegistry.getPostExecutionSteps()) {
-        if (step instanceof UpdateStatusQueueStep) {
-          step.execute(scenario, queue);
-        }
-      }
+      finishQueueItem(scenario, queue);
       completed = true;
     } catch (Exception error) {
       // Clear interrupt while issuing bounded cleanup requests; restore it before returning.
@@ -217,13 +213,14 @@ public class DefaultScenarioExecutor implements ScenarioExecutor {
     item.setFailureReason(error.toString());
     item.setFinishedAt(Instant.now().toString());
     var items = latest.getSpec().getItems();
-    latest.setStatus(new ExecutionQueueStatus(
+    var status = new ExecutionQueueStatus(
             items.stream().filter(ExecutionQueueItem::isRunning).count(),
             items.stream().filter(ExecutionQueueItem::isPending).count(),
             items.stream().filter(ExecutionQueueItem::isFinished).count(),
-            items.stream().filter(ExecutionQueueItem::isFailed).count()));
-    executionRepository.update(latest);
-    executionRepository.updateStatus(latest);
+            items.stream().filter(ExecutionQueueItem::isFailed).count());
+    var updatedQueue = executionRepository.update(latest);
+    updatedQueue.setStatus(status);
+    executionRepository.updateStatus(updatedQueue);
   }
 
   @PreDestroy
@@ -283,8 +280,13 @@ public class DefaultScenarioExecutor implements ScenarioExecutor {
     stepRegistry.getPostExecutionSteps().stream()
             .filter(ResultFileStep.class::isInstance)
             .forEach(step -> step.execute(scenario, queue));
+    finishQueueItem(scenario, queue);
+  }
+
+  private void finishQueueItem(Scenario scenario, ExecutionQueue queue) {
     stepRegistry.getPostExecutionSteps().stream()
-            .filter(step -> !(step instanceof EnvironmentPostStep) && !(step instanceof ResultFileStep))
-            .forEach(step -> step.execute(scenario, queue));
+            .filter(UpdateStatusQueueStep.class::isInstance)
+            .map(UpdateStatusQueueStep.class::cast)
+            .forEach(step -> step.finish(scenario, queue));
   }
 }
