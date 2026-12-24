@@ -16,7 +16,7 @@ const s3 = new S3Client(new AWSConfig({
 const vus = parseInt(__ENV.VIRTUAL_USERS || '10', 10);
 const iterations = parseInt(__ENV.K6_ITERATIONS || '10', 10);
 
-console.log(`DEBUG: VUs: ${vus}, Iterations per VU: ${iterations}`);
+console.log(`VUs: ${vus}, total iterations: ${iterations}`);
 
 export const options = {
       vus,
@@ -250,8 +250,12 @@ export async function handleSummary(data) {
   metrics.journey_completed ??= 0;
   metrics.checkout_attempted ??= 0;
   metrics.checkout_skipped ??= 0;
-  if (metrics.journey_started === 0 || !data.metrics.iteration_duration) {
-    throw new Error('No complete journey samples were recorded');
+  const completedIterations = data.metrics.iterations?.values.count ?? 0;
+  const droppedIterations = data.metrics.dropped_iterations?.values.count ?? 0;
+  if (!data.metrics.iteration_duration || completedIterations !== iterations ||
+      metrics.journey_started !== iterations || droppedIterations !== 0) {
+    throw new Error(`Incomplete workload: expected ${iterations} iterations, completed ${completedIterations}, ` +
+      `started ${metrics.journey_started} journeys and dropped ${droppedIterations} iterations`);
   }
   metrics.journey_success_rate = metrics.journey_completed / metrics.journey_started;
   if (metrics.checkout_attempted === 0) {
@@ -267,7 +271,7 @@ export async function handleSummary(data) {
   }
 
   metrics.http_reqs = data.metrics.http_reqs.values.count;
-  metrics.iterations = data.metrics.iterations.values.count;
+  metrics.iterations = completedIterations;
 
   console.log(`checkout_success_rate=${metrics.checkout_success_rate}`);
   await s3.putObject(bucketName, objectKey(outputPath), JSON.stringify(metrics, null, 2));

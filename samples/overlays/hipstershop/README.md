@@ -43,19 +43,36 @@ cluster-specific node names or labels back to this portable overlay.
 O overlay seleciona as 5.625 configurações nominais (`25 × 25 × 9`) com
 `exhaustive`. Cada cenário usa 300 usuários virtuais e 3.000 iterações.
 `fault.serviceFaults` configura Checkout, Payment e Shipping individualmente a
-100% de falha gRPC `UNAVAILABLE`. Os três perfis compõem um único contexto
-experimental e repetem o mesmo ciclo sincronizado de 5 segundos saudáveis e 10
-segundos de injeção. As janelas desse Benchmark são fixas. Frontend → Shipping
-fica fixo, com as variáveis de retry vazias.
+100% de falha gRPC `UNAVAILABLE` durante suas janelas. A cada ciclo, cada alvo
+sorteia **4 a 6 s sem injeção** e **8 a 12 s de falha**. Os três alvos compõem
+um único contexto experimental. A `fault.seed: 42` permite repetir a sequência
+planejada de cada alvo entre configurações de retry. Frontend → Shipping fica
+fixo, com as variáveis de retry vazias.
+
+As faixas mantêm as médias do ciclo fixo anterior, de 5 s saudáveis e 10 s de
+injeção por alvo. A variação permite testar inícios de falha em momentos
+diferentes do fluxo de compra e períodos de recuperação de durações distintas.
+Na projeção dos primeiros 60 s com a seed 42, houve períodos com zero, um, dois
+e três alvos sob injeção. A projeção exercita o calendário de falhas. As taxas de
+jornadas concluídas dependem da execução da campanha.
 
 O manifesto exige os CRDs de Benchmark e Scenario atualizados e uma imagem
-do operador com suporte a `serviceFaults`. A migração da taxa global muda a
-chave de cache do cenário. Consulte o [guia de injeção](../../../docs/fault-windows.md)
-para janelas independentes e sorteadas com seed.
+do operador com suporte a `serviceFaults`. O perfil sorteado tem chaves de
+cache distintas das janelas fixas. Consulte o [guia de injeção](../../../docs/fault-windows.md)
+para interpretar as transições e o tráfego durante as janelas.
 
-O k6 exporta `journey_success_rate` para comparar a proporção de jornadas
-concluídas. O desempate pelo p95 das jornadas concluídas exige uma métrica
-adicional no k6. O p95 exportado atualmente cobre todas as iterações.
+Checkout, Payment e Shipping usam o mesmo digest do Envoy com `admin_layer`.
+Um piloto local com backend gRPC de teste verificou as três portas do overlay:
+status `OK` antes da injeção, `UNAVAILABLE` a 100% e `OK` após a limpeza dos
+overrides. Para a campanha, a execução só exporta o resultado quando o k6
+conclui todas as iterações configuradas. Os prefixos `shipping-v2` isolam os
+artefatos e o cache desta versão da carga.
+
+O objetivo do Benchmark maximiza `journey_success_rate`, a proporção de
+jornadas concluídas entre as iniciadas. `exhaustive` avalia todo o espaço. Abra
+o `results.json` dessa rodada diretamente no Visualizer para ver o ranking pelo
+objetivo registrado. A taxa de sucesso do checkout e o p95 de todas as
+iterações permanecem disponíveis para diagnóstico.
 
 As tags abaixo sao locais, nao imagens publicadas. Para reproduzir a
 adaptacao, use o [patch versionado](online-boutique-destination-retry.patch)

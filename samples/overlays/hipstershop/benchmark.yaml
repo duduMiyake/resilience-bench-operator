@@ -156,32 +156,33 @@ spec:
   resultCache:
     enabled: true
     mode: readWrite
-    cachePrefix: /results/cache/shipping-v1
-    runsPrefix: /results/runs/shipping-v1
+    cachePrefix: /results/cache/shipping-v2
+    runsPrefix: /results/runs/shipping-v2
   scenarios:
     - name: retry-checkout
       fault:
         provider: envoy
         type: abort
         grpcStatus: 14
+        seed: 42
         serviceFaults:
           paymentservice:
             percentage: 100
-            windows:
-              - start: 5000
-                duration: 10000
+            randomWindow:
+              start: { min: 4000, max: 6000 }
+              duration: { min: 8000, max: 12000 }
             repeat: true
           checkoutservice:
             percentage: 100
-            windows:
-              - start: 5000
-                duration: 10000
+            randomWindow:
+              start: { min: 4000, max: 6000 }
+              duration: { min: 8000, max: 12000 }
             repeat: true
           shippingservice:
             percentage: 100
-            windows:
-              - start: 5000
-                duration: 10000
+            randomWindow:
+              start: { min: 4000, max: 6000 }
+              duration: { min: 8000, max: 12000 }
             repeat: true
       connectors:
         - name: retry-frontend-checkout

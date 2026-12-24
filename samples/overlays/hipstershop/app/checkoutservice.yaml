@@ -58,7 +58,7 @@ spec:
           - name: GRPC_SHIPPING_BACKOFF_MULTIPLIER
             value: ""
         - name: envoy
-          image: ghcr.io/cmendesce/server-app:latest
+          image: ghcr.io/cmendesce/envoy@sha256:11a9682c5338fb8a6b01fb9c67da33638194fc3906015b795c6bf2b0982073a8
           env:
             - name: FAULT_PERCENTAGE
               value: "0"
