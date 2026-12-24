@@ -3,8 +3,8 @@
     <div class="product-mark" aria-hidden="true"><i class="pi pi-chart-scatter"></i></div>
     <div>
       <p class="eyebrow">ResilienceBench</p>
-      <h1>Heuristic Run Visualizer</h1>
-      <p>Open local run artifacts to understand how the heuristic explored the configuration space.</p>
+      <h1>Run Visualizer</h1>
+      <p>Open a local heuristic trace or exhaustive results.</p>
     </div>
   </header>
 
@@ -13,7 +13,7 @@
       <section class="file-field">
         <div class="file-copy">
           <span class="field-label">Trace</span>
-          <span class="field-hint">Required - heuristic decisions and search path</span>
+          <span class="field-hint">Required for heuristic decisions and search path</span>
         </div>
         <p-fileupload mode="basic" accept=".json,application/json" [auto]="false" [multiple]="false" chooseLabel="Select trace.json" chooseIcon="pi pi-file" (onSelect)="selectTrace($event)" />
         @if (traceFile(); as file) {
@@ -24,7 +24,7 @@
       <section class="file-field">
         <div class="file-copy">
           <span class="field-label">Run Results</span>
-          <span class="field-hint">Optional - recommended for detailed metrics from this run</span>
+          <span class="field-hint">Open exhaustive results directly or add metrics to a trace</span>
         </div>
         <p-fileupload mode="basic" accept=".json,application/json" [auto]="false" [multiple]="false" chooseLabel="Select run results" chooseIcon="pi pi-database" severity="secondary" (onSelect)="selectRunResults($event)" />
         @if (runResultsFile(); as file) {
@@ -49,7 +49,7 @@
     }
 
     <div class="loader-actions">
-      <p-button label="Open Run" icon="pi pi-arrow-right" iconPos="right" [loading]="loading()" [disabled]="!traceFile()" (onClick)="openRun()" />
+      <p-button label="Open Run" icon="pi pi-arrow-right" iconPos="right" [loading]="loading()" [disabled]="!traceFile() && !runResultsFile()" (onClick)="openRun()" />
     </div>
   </p-card>
 

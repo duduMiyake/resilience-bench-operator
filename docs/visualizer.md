@@ -107,6 +107,8 @@ search-space reduction = 1 - explored ratio
 
 ## Quantitative Exhaustive Reference
 
+Open an exhaustive campaign directly from its `results.json` using **Run Results**. The configuration ranking uses the structured `objective` recorded in the file. In the current Hipster Shop campaign, the objective score is `journey_success_rate` on a 0–1 scale. Configurations with a missing metric or an incomplete set of observed contexts appear without a rank. Reference checks include the fault profiles, ordered windows, and seed alongside the workload.
+
 The frontend reproduces the Operator aggregation for the external Exhaustive Reference. Scenarios are grouped by normalized resilience connector configuration, independently of workload and fault context. Connector/object keys and arrays are normalized and connectors are sorted, matching `ResilienceConfigurationKey`; grouping never depends on array position.
 
 For every configuration, each numeric scenario-result field is averaged across its operational contexts, matching `ConfigurationResultAggregator`.

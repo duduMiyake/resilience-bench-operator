@@ -4,7 +4,7 @@ import {
   QUALITY_THRESHOLDS,
   RunEvaluation,
 } from '../models/run-evaluation.model';
-import { JsonRecord, NormalizedDecision, NormalizedResult, NormalizedRun } from '../models/visualizer.models';
+import { JsonRecord, NormalizedDecision, NormalizedObjective, NormalizedResult, NormalizedRun, ScenarioContext } from '../models/visualizer.models';
 import { ObjectiveScorer } from './objective-scorer.service';
 
 const SCORE_TOLERANCE = 1e-9;
@@ -12,6 +12,21 @@ const SCORE_TOLERANCE = 1e-9;
 @Injectable({ providedIn: 'root' })
 export class RunEvaluationService {
   constructor(private readonly objectiveScorer: ObjectiveScorer) {}
+
+  rankConfigurations(results: NormalizedResult[], objective: NormalizedObjective) {
+    const expectedContexts = new Set(results.map(contextKey));
+    const configurations = [...groupByConfiguration(results).values()]
+      .map((group) => ({ results: group, ...(coversContexts(group, expectedContexts)
+        ? this.objectiveScorer.scoreConfiguration(group, objective)
+        : { score: undefined, reason: 'This configuration is missing one or more operational contexts.' }) }))
+      .sort((left, right) => (right.score ?? -1) - (left.score ?? -1));
+    let rank = 0;
+    return configurations.map((configuration, index) => {
+      if (configuration.score === undefined) return configuration;
+      if (index === 0 || configuration.score !== configurations[index - 1].score) rank = index + 1;
+      return { ...configuration, rank };
+    });
+  }
 
   evaluate(run: NormalizedRun): RunEvaluation {
     const scoredDecisions = run.decisions.filter(
@@ -54,9 +69,7 @@ export class RunEvaluationService {
     const referenceGroups = groupByConfiguration(run.referenceResults);
     if (
       expectedContexts.size === 0 ||
-      [...referenceGroups.values()].some(
-        (results) => ![...expectedContexts].every((key) => results.some((result) => contextKey(result) === key)),
-      )
+      [...referenceGroups.values()].some((results) => !coversContexts(results, expectedContexts))
     ) {
       evaluation.referenceCompatibilityReason =
         'The exhaustive reference does not cover all operational contexts of this run.';
@@ -198,17 +211,28 @@ function groupByContext(results: NormalizedResult[]): Map<string, NormalizedResu
   return groups;
 }
 
-function contextKey(context: {
-  workloadName?: string; workloadUsers?: number; faultProvider?: string;
-  faultPercentage?: number; faultServices?: string[];
-}): string {
+function coversContexts(results: NormalizedResult[], expected: Set<string>): boolean {
+  const measured = new Set(results.map(contextKey));
+  return measured.size === expected.size && [...expected].every((key) => measured.has(key));
+}
+
+function contextKey(context: ScenarioContext): string {
   return JSON.stringify([
     context.workloadName ?? null,
     context.workloadUsers ?? null,
     context.faultProvider ?? null,
     context.faultPercentage ?? null,
     [...(context.faultServices ?? [])].sort(),
+    sortFaultFields(context.faultServiceProfiles ?? null),
+    sortFaultFields(context.faultProfile ?? null),
+    context.faultSeed ?? null,
   ]);
+}
+
+function sortFaultFields(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortFaultFields);
+  if (!isRecord(value)) return value;
+  return Object.fromEntries(Object.keys(value).sort().map((key) => [key, sortFaultFields(value[key])]));
 }
 
 function contextLabel(result: NormalizedResult): string {

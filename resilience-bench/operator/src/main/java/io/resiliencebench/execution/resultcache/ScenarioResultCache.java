@@ -65,8 +65,11 @@ public class ScenarioResultCache {
     return result;
   }
 
-  public JsonObject appendToRun(ExecutionQueue queue, JsonObject result) {
+  public JsonObject appendToRun(ExecutionQueue queue, Benchmark benchmark, JsonObject result) {
     var resultsJson = getRunResults(queue);
+    resultsJson.put("benchmark", benchmark.getMetadata().getName())
+            .put("strategy", ResultStoragePathFactory.strategyType(benchmark))
+            .put("objective", ObjectiveScorer.traceMetadata(benchmark));
     resultsJson.getJsonArray("results").add(result);
     fileProvider.writeToFile(queue.getSpec().getResultFile(), resultsJson.encode());
     return resultsJson;

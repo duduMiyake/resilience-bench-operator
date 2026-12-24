@@ -5,6 +5,51 @@ import { ObjectiveScorer } from './objective-scorer.service';
 describe('RunEvaluationService', () => {
   const normalizer = new RunNormalizerService();
   const service = new RunEvaluationService(new ObjectiveScorer());
+
+  it('rejects a reference with a different fault seed and accepts the same profile reordered', () => {
+    const trace = heuristicTrace([0.8], 1, [configuration('a')]);
+    const decisions = trace['decisions'] as Record<string, unknown>[];
+    const windows = [{ start: 1000, duration: 2000 }, { start: 500, duration: 1000 }];
+    const payment = { percentage: 100, windows };
+    const shipping = { percentage: 50, windows };
+    decisions[0]['expectedScenarios'] = [{ ...scenarioContext(100, 25), fault: {
+      provider: 'envoy', serviceFaults: { payment, shipping }, seed: 42, type: 'abort', status: 503,
+    } }];
+    const measurement = {
+      ...result('a', 'a', 100, 25, 0.9, 0.1), fault_percentage: undefined, fault_services: [],
+      fault_service_faults: { shipping, payment }, fault_profile: { status: 503, type: 'abort' }, fault_seed: 42,
+    };
+
+    expect(service.evaluate(normalizer.normalize(trace, undefined, { results: [measurement] })).referenceCompatible).toBe(true);
+    for (const reference of [
+      { ...measurement, fault_seed: 43 },
+      { ...measurement, fault_service_faults: { shipping, payment: { ...payment, windows: [...windows].reverse() } } },
+    ]) {
+      expect(service.evaluate(normalizer.normalize(trace, undefined, { results: [reference] })).referenceCompatible).toBe(false);
+    }
+  });
+
+  it('leaves a configuration without rank when another configuration covers an additional context', () => {
+    const run = normalizer.normalizeExhaustiveResults({
+      strategy: 'exhaustive',
+      objective: { format: 'structured', metrics: [{
+        name: 'journey_success_rate', direction: 'maximize', effectiveWeight: 1,
+        normalization: { type: 'minMax', min: 0, max: 1 },
+      }] },
+      results: [
+        { ...result('incomplete', 'a', 100, 25, 1, 0), journey_success_rate: 1 },
+        { ...result('complete-first', 'b', 100, 25, 0.8, 100), journey_success_rate: 0.8 },
+        { ...result('complete-second', 'b', 300, 25, 0.8, 100), journey_success_rate: 0.8 },
+      ],
+    });
+
+    const ranked = service.rankConfigurations(run.results, run.objective!);
+
+    expect(ranked[0]).toMatchObject({ rank: 1, results: [expect.objectContaining({ scenario: 'complete-first' }), expect.anything()] });
+    expect(ranked[1]).toMatchObject({ reason: 'This configuration is missing one or more operational contexts.' });
+    expect(ranked[1].score).toBeUndefined();
+  });
+
   it('retains absolute gaps but suppresses percentages for a negative reference', () => {
     const trace = heuristicTrace([-100], 1, [configuration('a')]);
     const evaluation = service.evaluate(normalizer.normalize(trace, undefined, { results: [result('a', 'a', 100, 25, 0, 100)] }));

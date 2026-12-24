@@ -138,7 +138,7 @@ public class DefaultQueueExecutor implements QueueExecutor {
     logger.info("Replaying cached result for scenario: {}", scenario.getMetadata().getName());
     var replayedResult = scenarioResultCache.enrichResult(cachedResult.get(), benchmark, scenario, ScenarioResultCache.CACHE_HIT);
     scenarioResultCache.writeItemResult(executionQueue, scenario, replayedResult);
-    scenarioResultCache.appendToRun(executionQueue, replayedResult);
+    scenarioResultCache.appendToRun(executionQueue, benchmark, replayedResult);
     heuristicTraceWriter.recordScenarioCompleted(benchmark, executionQueue, scenario,
             ScenarioResultCache.CACHE_HIT, replayedResult);
     finishItem(executionQueue, item);

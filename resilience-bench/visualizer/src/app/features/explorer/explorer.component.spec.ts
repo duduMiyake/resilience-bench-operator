@@ -84,6 +84,33 @@ describe('ExplorerComponent Search Outcome', () => {
     expect(text).toContain('95% of reference');
     expect(text).toContain('Not reached');
   });
+
+  it('ranks an exhaustive results file by the recorded journey objective', () => {
+    const run = normalizer.normalizeExhaustiveResults({
+      benchmark: 'hipstershop',
+      strategy: 'exhaustive',
+      objective: { format: 'structured', metrics: [{
+        name: 'journey_success_rate', direction: 'maximize', effectiveWeight: 1,
+        normalization: { type: 'minMax', min: 0, max: 1 },
+      }] },
+      results: [
+        { ...result(0.99, 'checkout-best'), journey_success_rate: 0.65 },
+        { ...result(0.90, 'journey-best'), journey_success_rate: 0.84 },
+        result(1, 'missing-journey'),
+      ],
+    });
+    fixture.componentRef.setInput('run', run);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const rows = Array.from(element.querySelectorAll('.configuration-rank-row'));
+    expect(element.querySelector('app-legacy-results')?.textContent).toContain('journey_success_rate');
+    expect(rows.map((row) => row.querySelectorAll('td')[2].textContent)).toEqual([
+      'scenario-journey-best', 'scenario-checkout-best', 'scenario-missing-journey',
+    ]);
+    expect(rows[0].querySelectorAll('td')[1].textContent).toBe('0.84');
+    expect(rows[2].querySelectorAll('td')[0].textContent).toBe('—');
+  });
 });
 
 function trace(scores: number[], total: number): Record<string, unknown> {

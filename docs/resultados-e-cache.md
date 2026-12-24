@@ -102,6 +102,8 @@ Backfill tambem exige essa verificacao de compatibilidade: metadados suficientes
 
 ### Metadados do resultado
 
+O `results.json` da rodada inclui `benchmark`, `strategy` e `objective` ao lado do array `results`. Um objetivo estruturado descreve as metricas, direcoes, pesos e normalizacoes usados para avaliar a configuracao. Uma rodada `exhaustive` pode ser aberta no Visualizer com esse arquivo. Os resultados recuperados do cache entram no agregado com o objetivo da rodada atual.
+
 O resultado salvo inclui metadados como:
 
 - `benchmark`

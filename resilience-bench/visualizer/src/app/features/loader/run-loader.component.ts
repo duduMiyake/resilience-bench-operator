@@ -40,19 +40,18 @@ export class RunLoaderComponent {
 
   openRun(): void {
     const trace = this.traceFile();
-    if (!trace) {
-      this.error.set('Select a trace.json file to open the run.');
+    const results = this.runResultsFile();
+    if (!trace && !results) {
+      this.error.set('Select a trace or an exhaustive results file.');
       return;
     }
 
     this.loading.set(true);
     this.error.set(null);
     try {
-      const run = this.normalizer.normalize(
-        trace.value,
-        this.runResultsFile()?.value,
-        this.referenceResultsFile()?.value,
-      );
+      const run = trace
+        ? this.normalizer.normalize(trace.value, results?.value, this.referenceResultsFile()?.value)
+        : this.normalizer.normalizeExhaustiveResults(results?.value);
       this.state.setRun(run);
       this.messages.add({
         severity: 'success',

@@ -88,6 +88,11 @@
           </tbody></table></div>
         </details>
       }
-    } @else { <app-result-space /><app-legacy-results [results]="state.visibleResults()" /> }
+    } @else {
+      <app-legacy-results
+        [results]="run().kind === 'exhaustive' ? run().results : state.visibleResults()"
+        [objective]="run().objective" />
+      <app-result-space />
+    }
   </main>
 </div>

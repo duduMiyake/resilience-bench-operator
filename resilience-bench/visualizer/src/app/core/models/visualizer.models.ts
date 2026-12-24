@@ -1,6 +1,6 @@
 export type JsonRecord = Record<string, unknown>;
 
-export type RunKind = 'heuristic' | 'legacy-exhaustive';
+export type RunKind = 'heuristic' | 'exhaustive' | 'legacy-exhaustive';
 
 export interface NormalizedObjective {
   format: string;
@@ -96,6 +96,9 @@ export interface ScenarioContext {
   faultProvider?: string;
   faultPercentage?: number;
   faultServices: string[];
+  faultServiceProfiles?: JsonRecord;
+  faultProfile?: JsonRecord;
+  faultSeed?: number;
 }
 
 export interface NormalizedExecution extends ScenarioContext {
@@ -125,16 +128,9 @@ export interface NearestNeighbor {
   raw: JsonRecord;
 }
 
-export interface NormalizedResult {
-  scenario: string;
-  scenarioHash?: string;
+export interface NormalizedResult extends ScenarioContext {
   benchmark?: string;
   resultSource?: string;
-  workloadName?: string;
-  workloadUsers?: number;
-  faultProvider?: string;
-  faultPercentage?: number;
-  faultServices: string[];
   connectors: unknown[];
   checkoutSuccessRate?: number;
   iterationDurationP95?: number;

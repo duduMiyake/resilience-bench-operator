@@ -45,7 +45,7 @@ class ScenarioResultCacheTest {
     var queue = queue();
     var enriched = cache.enrichResult(hit.orElseThrow(), benchmark, scenario, ScenarioResultCache.CACHE_HIT);
     cache.writeItemResult(queue, scenario, enriched);
-    cache.appendToRun(queue, enriched);
+    cache.appendToRun(queue, benchmark, enriched);
 
     assertTrue(hit.isPresent());
     assertTrue(fileProvider.files.containsKey("/results/runs/heuristics/onlineboutique/knnAdaptive/run-1/items/scenario-1.json"));
@@ -84,17 +84,43 @@ class ScenarioResultCacheTest {
     assertEquals(0.7, result);
   }
 
+  @Test
+  void exhaustive_results_include_the_objective_for_standalone_analysis() {
+    var fileProvider = new InMemoryFileProvider();
+    var cache = new ScenarioResultCache(() -> fileProvider, new ScenarioCacheKeyFactory());
+    var objective = ObjectiveSpec.structured(of(new ObjectiveMetricSpec("journey_success_rate", "maximize", 1.0,
+            new NormalizationSpec("minMax", 0.0, 1.0, null))));
+    var benchmark = benchmark("exhaustive", objective);
+    var queue = queue();
+    var result = cache.enrichResult(new JsonObject().put("journey_success_rate", 0.75),
+            benchmark, scenario(), ScenarioResultCache.CACHE_HIT);
+
+    cache.appendToRun(queue, benchmark, result);
+
+    var run = cache.getRunResults(queue);
+    assertEquals("exhaustive", run.getString("strategy"));
+    assertEquals("onlineboutique", run.getString("benchmark"));
+    var metric = run.getJsonObject("objective").getJsonArray("metrics").getJsonObject(0);
+    assertEquals("journey_success_rate", metric.getString("name"));
+    assertEquals(1.0, metric.getDouble("effectiveWeight"));
+    assertEquals(0.75, run.getJsonArray("results").getJsonObject(0).getDouble("journey_success_rate"));
+  }
+
   private static Benchmark benchmark() {
     return benchmark(null);
   }
 
   private static Benchmark benchmark(ObjectiveSpec objective) {
+    return benchmark("knnAdaptive", objective);
+  }
+
+  private static Benchmark benchmark(String strategy, ObjectiveSpec objective) {
     var benchmark = new Benchmark();
     var meta = new ObjectMeta();
     meta.setName("onlineboutique");
     benchmark.setMetadata(meta);
     benchmark.setSpec(new BenchmarkSpec("workload",
-            new ScenarioSelectionStrategySpec("knnAdaptive", null, null, null,
+            new ScenarioSelectionStrategySpec(strategy, null, null, null,
                     null, null, objective),
             new ResultCacheSpec(true, "readWrite", "/results/cache", "/results/runs"), of()));
     return benchmark;

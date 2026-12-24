@@ -66,7 +66,7 @@ public class ResultFileStep extends ExecutorStep {
               scenario,
               ScenarioResultCache.EXECUTED);
       scenarioResultCache.writeItemResult(executionQueue, scenario, currentResultsJson);
-      scenarioResultCache.appendToRun(executionQueue, currentResultsJson);
+      scenarioResultCache.appendToRun(executionQueue, benchmark.get(), currentResultsJson);
       heuristicTraceWriter.recordScenarioCompleted(benchmark.get(), executionQueue, scenario,
               ScenarioResultCache.EXECUTED, currentResultsJson);
       scenarioResultCache.saveToCache(benchmark.get(), scenario, currentResultsJson);

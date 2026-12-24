@@ -63,14 +63,14 @@ class HeuristicTraceWriterTest {
                     .put("checkout_success_rate", 0.8)
                     .put("iteration_duration_p95", 0.1),
             benchmark, first, ScenarioResultCache.CACHE_HIT);
-    resultCache.appendToRun(queue(), firstResult);
+    resultCache.appendToRun(queue(), benchmark, firstResult);
     writer.recordScenarioCompleted(benchmark, queue(), first, ScenarioResultCache.CACHE_HIT, firstResult);
 
     var secondResult = resultCache.enrichResult(new JsonObject()
                     .put("checkout_success_rate", 1.0)
                     .put("iteration_duration_p95", 0.2),
             benchmark, second, ScenarioResultCache.EXECUTED);
-    resultCache.appendToRun(queue(), secondResult);
+    resultCache.appendToRun(queue(), benchmark, secondResult);
     writer.recordScenarioCompleted(benchmark, queue(), second, ScenarioResultCache.EXECUTED, secondResult);
 
     var trace = trace(fileProvider);
@@ -208,7 +208,7 @@ class HeuristicTraceWriterTest {
                     .put("checkout_success_rate", 1.0)
                     .put("iteration_duration_p95", 0.2),
             benchmark, candidate, ScenarioResultCache.EXECUTED);
-    resultCache.appendToRun(queue(), result);
+    resultCache.appendToRun(queue(), benchmark, result);
     writer.recordScenarioCompleted(
             benchmark, queue(), candidate, ScenarioResultCache.EXECUTED, result);
 

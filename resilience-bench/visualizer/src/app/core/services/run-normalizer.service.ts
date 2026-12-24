@@ -45,12 +45,20 @@ export class RunNormalizerService {
       stringValue(trace['strategy']).toLowerCase() === 'exhaustive' &&
       Array.isArray(trace['steps'])
     ) {
-      return this.normalizeLegacy(trace, runResults.length > 0 ? runResults : referenceResults);
+      return this.normalizeExhaustive(trace, runResults.length > 0 ? runResults : referenceResults, true);
     }
 
     throw new VisualizerParseError(
       'Unrecognized trace format. Use schemaVersion 2 or the legacy exhaustive format.',
     );
+  }
+
+  normalizeExhaustiveResults(value: unknown): NormalizedRun {
+    const run = asRecord(value);
+    if (!run || stringValue(run['strategy']).toLowerCase() !== 'exhaustive') {
+      throw new VisualizerParseError('Open exhaustive results directly, or select a trace for other runs.');
+    }
+    return this.normalizeExhaustive(run, this.normalizeResults(value), false);
   }
 
   private normalizeV2(
@@ -141,7 +149,7 @@ export class RunNormalizerService {
     };
   }
 
-  private normalizeLegacy(trace: JsonRecord, results: NormalizedResult[]): NormalizedRun {
+  private normalizeExhaustive(trace: JsonRecord, results: NormalizedResult[], legacy: boolean): NormalizedRun {
     const steps = arrayValue(trace['steps']);
     const stepResults = steps
       .map(asRecord)
@@ -153,14 +161,15 @@ export class RunNormalizerService {
     const normalizedResults = results.length > 0 ? results : stepResults;
 
     return {
-      kind: 'legacy-exhaustive',
+      kind: legacy ? 'legacy-exhaustive' : 'exhaustive',
       schemaVersion: null,
       benchmark:
         stringValue(trace['benchmark']) ||
         firstDefined(normalizedResults.map((result) => result.benchmark)) ||
         'unknown benchmark',
       strategy: 'exhaustive',
-      runId: stringValue(trace['runId']) || 'legacy run',
+      runId: stringValue(trace['runId']) || (legacy ? 'legacy run' : 'exhaustive run'),
+      objective: normalizeObjective(trace['objective']),
       totalConfigurationSpaceSize:
         optionalNumber(trace['totalConfigurationSpaceSize']) ?? normalizedResults.length,
       totalConfigurationsSelected: undefined,
@@ -176,9 +185,9 @@ export class RunNormalizerService {
       referenceResults: normalizedResults,
       events: [],
       contexts: collectContexts(normalizedResults, []),
-      warnings: [
+      warnings: legacy ? [
         'Legacy exhaustive trace: heuristic decisions and selection metadata are unavailable.',
-      ],
+      ] : [],
     };
   }
 
@@ -327,18 +336,26 @@ function flattenParameters(value: unknown, prefix = ''): ConfigurationParameter[
 
 function normalizeScenarioContext(raw: JsonRecord): ScenarioContext {
   const workload = asRecord(raw['workload']) ?? {};
-  const fault = asRecord(raw['fault']) ?? {};
   return {
     scenario: stringValue(raw['scenario']),
     scenarioHash: optionalString(raw['scenarioHash']),
     workloadName: optionalString(workload['name']) ?? optionalString(raw['workload_name']),
     workloadUsers: optionalNumber(workload['users']) ?? optionalNumber(raw['workload_users']),
-    faultProvider: optionalString(fault['provider']) ?? optionalString(raw['fault_provider']),
-    faultPercentage:
-      optionalNumber(fault['percentage']) ??
-      optionalNumber(raw['fault_percentage']) ??
-      optionalNumber(raw['percentage']),
-    faultServices: arrayValue(fault['services']).map(stringValue).filter(Boolean),
+    ...normalizeFaultContext(raw),
+  };
+}
+
+function normalizeFaultContext(raw: JsonRecord) {
+  const fault = asRecord(raw['fault']) ?? {};
+  const temporalFields = ['type', 'windows', 'repeat', 'status', 'duration', 'grpcStatus'];
+  const traceProfile = Object.fromEntries(temporalFields.filter((key) => key in fault).map((key) => [key, fault[key]]));
+  return {
+    faultProvider: optionalString(raw['fault_provider']) ?? optionalString(fault['provider']) ?? optionalString(raw['provider']),
+    faultPercentage: optionalNumber(raw['fault_percentage']) ?? optionalNumber(fault['percentage']) ?? optionalNumber(raw['percentage']),
+    faultServices: arrayValue(raw['fault_services'] ?? fault['services']).map(stringValue).filter(Boolean),
+    faultServiceProfiles: asRecord(raw['fault_service_faults'] ?? fault['serviceFaults']),
+    faultProfile: asRecord(raw['fault_profile']) ?? (Object.keys(traceProfile).length ? traceProfile : undefined),
+    faultSeed: optionalNumber(raw['fault_seed'] ?? fault['seed']),
   };
 }
 
@@ -381,7 +398,6 @@ function normalizeNeighbor(raw: JsonRecord): NearestNeighbor {
 
 function normalizeResult(raw: JsonRecord): NormalizedResult {
   const metrics = { ...raw, ...(asRecord(raw['metrics']) ?? {}) };
-  const fault = asRecord(raw['fault']) ?? {};
   return {
     scenario: stringValue(raw['scenario']) || stringValue(raw['name']) || 'unnamed scenario',
     scenarioHash: optionalString(raw['scenarioHash']),
@@ -389,15 +405,7 @@ function normalizeResult(raw: JsonRecord): NormalizedResult {
     resultSource: optionalString(raw['resultSource']) ?? optionalString(raw['source']),
     workloadName: optionalString(raw['workload_name']) ?? optionalString(raw['workloadName']),
     workloadUsers: optionalNumber(raw['workload_users']) ?? optionalNumber(raw['workloadUsers']),
-    faultProvider:
-      optionalString(raw['fault_provider']) ??
-      optionalString(fault['provider']) ??
-      optionalString(raw['provider']),
-    faultPercentage:
-      optionalNumber(raw['fault_percentage']) ??
-      optionalNumber(fault['percentage']) ??
-      optionalNumber(raw['percentage']),
-    faultServices: arrayValue(raw['fault_services'] ?? fault['services']).map(stringValue).filter(Boolean),
+    ...normalizeFaultContext(raw),
     connectors: arrayValue(raw['connectors']).map(cloneJsonValue),
     checkoutSuccessRate: metricNumber(metrics, ['checkout_success_rate', 'successRate']),
     iterationDurationP95: metricNumber(metrics, [
